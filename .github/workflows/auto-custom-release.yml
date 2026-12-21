@@ -27,8 +27,7 @@ jobs:
           cp custom/icon0.png /tmp/upstream/assets/icon0.png
           printf '#!/usr/bin/env python3\nimport shutil\nshutil.copyfile("custom_icon0.png", "assets/icon0.png")\n' > /tmp/upstream/tools/gen_icons.py
           chmod +x /tmp/upstream/tools/gen_icons.py
-          grep -rl "WebKit Autoloader" /tmp/upstream --exclude-dir=.git | xargs -r sed -i -E 's/WebKit Autoloader v"?[[:space:]]*[A-Za-z0-9_.%"-]+/WebKit Autoloader/g'
-          grep -rn "WebKit Autoloader" /tmp/upstream --exclude-dir=.git || true
+          sed -i 's/WebKit Autoloader v\[\[VERSION_PLACEHOLDER\]\]/WebKit Autoloader/g' /tmp/upstream/assets/param.json.template
           cd /tmp/upstream
           export GITHUB_TOKEN="$GH_TOKEN"
           sed -i 's/docker run /docker run -e GITHUB_TOKEN /g' build_release.sh
