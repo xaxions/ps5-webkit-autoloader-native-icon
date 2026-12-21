@@ -69,5 +69,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@https://github.com"
           GH_TOKEN="$SYNC_TOKEN" gh auth setup-git
           git add repo.json
-          git diff --cached --quiet || (git commit -m "Update webkit-autoloader-native-icon to $UPSTREAM_TAG" && git push)
-
+          git diff --cached --quiet || (git commit -m "Update webkit-autoloader-native-icon to $UPSTREAM_TAG" && git push "https://x-access-token:${SYNC_TOKEN}@https://github.com" HEAD:main)
