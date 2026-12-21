@@ -34,16 +34,24 @@ jobs:
           test -f "$ELF_FILE"
           SHA256=$(sha256sum "$ELF_FILE" | awk '{print $1}')
           TODAY=$(date -u +%Y-%m-%d)
-          REPO_URL=$(gh repo view --json url -q .url)
+          REPO_URL=$(gh repo view "${{ github.repository }}" --json url -q .url)
 
           gh release delete "$UPSTREAM_TAG" --repo "${{ github.repository }}" --yes 2>/dev/null || true
           gh release create "$UPSTREAM_TAG" "$ELF_FILE" --repo "${{ github.repository }}" --target main --title "$UPSTREAM_TAG (Custom Icon)" --notes "Automated build of itsPLK/ps5-webkit-autoloader ($UPSTREAM_TAG) with custom icon0.png."
 
           GH_TOKEN="$SYNC_TOKEN" gh repo clone xaxions/xaxions-payloads /tmp/payloads-repo
           cd /tmp/payloads-repo
-          B64=$(convert /tmp/upstream/assets/icon0.png -resize 96x96 -quality 85 jpeg:- | base64 -w 0)
-          echo "Icon data URI length: $((${#B64} + 23)) chars (must be <= 12288)"
-          jq -n --arg uri "data:image/jpeg;base64,$B64" '{"icons": {"webkit-autoloader-native": $uri}}' > icons.json
+          pip install -q pillow
+          python3 -c '
+          import base64, io, json
+          from PIL import Image
+          img = Image.open("/tmp/upstream/assets/icon0.png").convert("RGB").resize((96, 96), Image.Resampling.LANCZOS)
+          buf = io.BytesIO()
+          img.save(buf, format="JPEG", quality=85, optimize=True)
+          uri = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+          print("Icon data URI length:", len(uri))
+          json.dump({"icons": {"webkit-autoloader-native": uri}}, open("icons.json", "w"), indent=2)
+          '
           jq --arg id "webkit-autoloader-native-icon" \
              --arg name "WebKit Autoloader (Native Icon)" \
              --arg filename "$ELF_FILE" \
