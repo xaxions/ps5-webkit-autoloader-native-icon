@@ -41,7 +41,8 @@ jobs:
 
           GH_TOKEN="$SYNC_TOKEN" gh repo clone xaxions/xaxions-payloads /tmp/payloads-repo
           cd /tmp/payloads-repo
-          B64=$(convert /tmp/upstream/assets/icon0.png -resize 128x128 png:- | base64 -w 0)
+          B64=$(convert /tmp/upstream/assets/icon0.png -resize 80x80 png:- | base64 -w 0)
+          echo "Icon data URI length: $((${#B64} + 22)) chars (must be <= 12288)"
           jq -n --arg uri "data:image/png;base64,$B64" '{"icons": {"webkit-autoloader-native": $uri}}' > icons.json
           jq --arg id "webkit-autoloader-native-icon" \
              --arg name "WebKit Autoloader (Native Icon)" \
