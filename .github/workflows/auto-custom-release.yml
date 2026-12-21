@@ -20,7 +20,7 @@ jobs:
             echo "Already built $UPSTREAM_TAG"
             exit 0
           fi
-          git clone --recursive --branch "$UPSTREAM_TAG" --depth 1 https://github.com /tmp/upstream
+          gh repo clone itsPLK/ps5-webkit-autoloader /tmp/upstream -- --branch "$UPSTREAM_TAG" --depth 1 --recurse-submodules
           test -f /tmp/upstream/Makefile && test -f /tmp/upstream/assets/icon.svg && test -f custom/icon0.png
           cp custom/icon0.png /tmp/upstream/assets/icon0.png
           touch /tmp/upstream/assets/icon0.png
@@ -40,7 +40,7 @@ jobs:
                 "version": "${UPSTREAM_TAG#v}",
                 "filename": "$ELF_FILE",
                 "sha256": "$SHA256",
-                "url": "https://github.com{{ github.repository }}/releases/download/$UPSTREAM_TAG/$ELF_FILE",
+                "url": "https://github.com/${{ github.repository }}/releases/download/$UPSTREAM_TAG/$ELF_FILE"
                 "description": "WebKit Autoloader installer with custom native-looking padlock icon."
               }
             ]
