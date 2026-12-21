@@ -31,17 +31,20 @@ jobs:
           test -f "$ELF_FILE"
           SHA256=$(sha256sum "$ELF_FILE" | awk '{print $1}')
           cat <<EOF > payloads.json
-          [
-            {
-              "id": "webkit-autoloader-native-icon",
-              "name": "WebKit Autoloader (Native Icon)",
-              "version": "${UPSTREAM_TAG#v}",
-              "filename": "$ELF_FILE",
-              "sha256": "$SHA256",
-              "url": "$REPO_URL/releases/download/$UPSTREAM_TAG/$ELF_FILE",
-              "description": "WebKit Autoloader installer with custom native-looking padlock icon."
-            }
-          ]
+          {
+            "name": "WebKit Autoloader (Native Icon)",
+            "payloads": [
+              {
+                "id": "webkit-autoloader-native-icon",
+                "name": "WebKit Autoloader (Native Icon)",
+                "version": "${UPSTREAM_TAG#v}",
+                "filename": "$ELF_FILE",
+                "sha256": "$SHA256",
+                "url": "$REPO_URL/releases/download/$UPSTREAM_TAG/$ELF_FILE",
+                "description": "WebKit Autoloader installer with custom native-looking padlock icon."
+              }
+            ]
+          }
           EOF
           gh release delete "$UPSTREAM_TAG" --repo "${{ github.repository }}" --yes 2>/dev/null || true
           gh release create "$UPSTREAM_TAG" "$ELF_FILE" payloads.json --repo "${{ github.repository }}" --target main --title "$UPSTREAM_TAG (Custom Icon)" --notes "Automated build of itsPLK/ps5-webkit-autoloader ($UPSTREAM_TAG) with custom icon0.png."
