@@ -10,9 +10,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build custom icon release in temp folder
+      - name: Build custom icon release & update xaxions-payloads
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SYNC_TOKEN: ${{ secrets.REPO_SYNC_TOKEN }}
         run: |
           UPSTREAM_TAG=$(gh release list --repo itsPLK/ps5-webkit-autoloader --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')
           test -n "$UPSTREAM_TAG"
@@ -30,21 +31,41 @@ jobs:
           ELF_FILE=$(ls webkit-autoloader-installer_v*.elf | head -n 1)
           test -f "$ELF_FILE"
           SHA256=$(sha256sum "$ELF_FILE" | awk '{print $1}')
-          cat <<EOF > payloads.json
-          {
-            "name": "WebKit Autoloader (Native Icon)",
-            "payloads": [
-              {
-                "id": "webkit-autoloader-native-icon",
-                "name": "WebKit Autoloader (Native Icon)",
-                "version": "${UPSTREAM_TAG#v}",
-                "filename": "$ELF_FILE",
-                "sha256": "$SHA256",
-                "url": "$REPO_URL/releases/download/$UPSTREAM_TAG/$ELF_FILE",
-                "description": "WebKit Autoloader installer with custom native-looking padlock icon."
-              }
-            ]
-          }
-          EOF
+          TODAY=$(date -u +%Y-%m-%d)
+          REPO_URL=$(gh repo view --json url -q .url)
+
           gh release delete "$UPSTREAM_TAG" --repo "${{ github.repository }}" --yes 2>/dev/null || true
-          gh release create "$UPSTREAM_TAG" "$ELF_FILE" payloads.json --repo "${{ github.repository }}" --target main --title "$UPSTREAM_TAG (Custom Icon)" --notes "Automated build of itsPLK/ps5-webkit-autoloader ($UPSTREAM_TAG) with custom icon0.png."
+          gh release create "$UPSTREAM_TAG" "$ELF_FILE" --repo "${{ github.repository }}" --target main --title "$UPSTREAM_TAG (Custom Icon)" --notes "Automated build of itsPLK/ps5-webkit-autoloader ($UPSTREAM_TAG) with custom icon0.png."
+
+          GH_TOKEN="$SYNC_TOKEN" gh repo clone xaxions/xaxions-payloads /tmp/payloads-repo
+          cd /tmp/payloads-repo
+          jq --arg id "webkit-autoloader-native-icon" \
+             --arg name "WebKit Autoloader (Native Icon)" \
+             --arg filename "$ELF_FILE" \
+             --arg url "$REPO_URL/releases/download/$UPSTREAM_TAG/$ELF_FILE" \
+             --arg version "${UPSTREAM_TAG#v}" \
+             --arg date "$TODAY" \
+             --arg checksum "$SHA256" \
+             --arg source "$REPO_URL" \
+             '
+             .name = "xaxions" |
+             .payloads = (
+               [(.payloads // [])[] | select(.id != $id)] + [{
+                 id: $id,
+                 name: $name,
+                 filename: $filename,
+                 url: $url,
+                 description: "WebKit Autoloader installer with custom native-looking padlock icon.",
+                 version: $version,
+                 last_update: $date,
+                 category: "Exploits",
+                 checksum: $checksum,
+                 author: "xaxions (forked from itsPLK)",
+                 source: $source
+               }]
+             )
+             ' repo.json > repo.tmp.json && mv repo.tmp.json repo.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add repo.json
+          git diff --cached --quiet || (git commit -m "Update webkit-autoloader-native-icon to $UPSTREAM_TAG" && git push)
