@@ -67,5 +67,7 @@ jobs:
              ' repo.json > repo.tmp.json && mv repo.tmp.json repo.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@https://github.com"
+          GH_TOKEN="$SYNC_TOKEN" gh auth setup-git
           git add repo.json
           git diff --cached --quiet || (git commit -m "Update webkit-autoloader-native-icon to $UPSTREAM_TAG" && git push)
+
