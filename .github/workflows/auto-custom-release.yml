@@ -27,6 +27,7 @@ jobs:
           touch /tmp/upstream/assets/icon0.png
           cd /tmp/upstream
           export GITHUB_TOKEN="$GH_TOKEN"
+          sed -i 's/docker run /docker run -e GITHUB_TOKEN /g' build_release.sh
           chmod +x build_release.sh
           ./build_release.sh
           ELF_FILE=$(ls webkit-autoloader-installer_v*.elf | head -n 1)
