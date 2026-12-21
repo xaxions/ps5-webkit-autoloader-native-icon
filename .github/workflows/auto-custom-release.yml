@@ -1,0 +1,50 @@
+name: Auto-Sync & Build Custom Icon Release
+
+on: { workflow_dispatch: {}, schedule: [{ cron: "0 */6 * * *" }] }
+
+permissions: { contents: write }
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build custom icon release in temp folder
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          UPSTREAM_TAG=$(gh release list --repo itsPLK/ps5-webkit-autoloader --exclude-pre-releases --limit 1 --json tagName -q '.[0].tagName')
+          test -n "$UPSTREAM_TAG"
+          if [ "${{ github.event_name }}" != "workflow_dispatch" ] && gh release view "$UPSTREAM_TAG" >/dev/null 2>&1; then
+            echo "Already built $UPSTREAM_TAG"
+            exit 0
+          fi
+          git clone --recursive --branch "$UPSTREAM_TAG" --depth 1 https://github.com /tmp/upstream
+          test -f /tmp/upstream/Makefile && test -f /tmp/upstream/assets/icon.svg && test -f custom/icon0.png
+          cp custom/icon0.png /tmp/upstream/assets/icon0.png
+          touch /tmp/upstream/assets/icon0.png
+          cd /tmp/upstream
+          chmod +x build_release.sh
+          ./build_release.sh
+          ELF_FILE=$(ls webkit-autoloader-installer_v*.elf | head -n 1)
+          test -f "$ELF_FILE"
+          SHA256=$(sha256sum "$ELF_FILE" | awk '{print $1}')
+          cat <<EOF > payloads.json
+          {
+            "name": "WebKit Autoloader (Native Icon)",
+            "payloads": [
+              {
+                "id": "webkit-autoloader-native-icon",
+                "name": "WebKit Autoloader (Native Icon)",
+                "version": "${UPSTREAM_TAG#v}",
+                "filename": "$ELF_FILE",
+                "sha256": "$SHA256",
+                "url": "https://github.com{{ github.repository }}/releases/download/$UPSTREAM_TAG/$ELF_FILE",
+                "description": "WebKit Autoloader installer with custom native-looking padlock icon."
+              }
+            ]
+          }
+          EOF
+          gh release delete "$UPSTREAM_TAG" --yes 2>/dev/null || true
+          gh release create "$UPSTREAM_TAG" "$ELF_FILE" payloads.json --target main --title "$UPSTREAM_TAG (Custom Icon)" --notes "Automated build of itsPLK/ps5-webkit-autoloader ($UPSTREAM_TAG) with custom icon0.png."
