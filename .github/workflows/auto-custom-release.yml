@@ -40,7 +40,7 @@ jobs:
 
           GH_TOKEN="$SYNC_TOKEN" gh repo clone xaxions/xaxions-payloads /tmp/payloads-repo
           cd /tmp/payloads-repo
-          jq --arg id "webkit-autoloader-native-icon" \
+                    jq --arg id "webkit-autoloader-native-icon" \
              --arg name "WebKit Autoloader (Native Icon)" \
              --arg filename "$ELF_FILE" \
              --arg url "$REPO_URL/releases/download/$UPSTREAM_TAG/$ELF_FILE" \
@@ -50,6 +50,7 @@ jobs:
              --arg source "$REPO_URL" \
              '
              .name = "xaxions" |
+             .icons_url = "icons.json" |
              .payloads = (
                [(.payloads // [])[] | select(.id != $id)] + [{
                  id: $id,
@@ -62,7 +63,8 @@ jobs:
                  category: "Exploits",
                  checksum: $checksum,
                  author: "xaxions (forked from itsPLK)",
-                 source: $source
+                 source: $source,
+                 icon_key: "webkit-autoloader-native"
                }]
              )
              ' repo.json > repo.tmp.json && mv repo.tmp.json repo.json
