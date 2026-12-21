@@ -31,7 +31,7 @@ jobs:
           cd /tmp/upstream
           export GITHUB_TOKEN="$GH_TOKEN"
           sed -i 's/docker run /docker run -e GITHUB_TOKEN /g' build_release.sh
-          sed -i 's/urllib.request.Request(url)/urllib.request.Request(url, headers={"Authorization": "Bearer " + os.environ.get("GITHUB_TOKEN", "")})/g' tools/download_deps.sh
+          sed -i 's/curl /curl -H "Authorization: Bearer '"$GH_TOKEN"'" /g' tools/download_deps.sh
           chmod +x build_release.sh
           ./build_release.sh
           ELF_FILE=$(ls webkit-autoloader-installer_v*.elf | head -n 1)
