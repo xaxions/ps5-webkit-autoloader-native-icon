@@ -23,8 +23,9 @@ jobs:
           fi
           gh repo clone itsPLK/ps5-webkit-autoloader /tmp/upstream -- --branch "$UPSTREAM_TAG" --depth 1 --recurse-submodules
           test -f /tmp/upstream/Makefile && test -f /tmp/upstream/assets/icon.svg && test -f custom/icon0.png
+          cp custom/icon0.png /tmp/upstream/custom_icon0.png
           cp custom/icon0.png /tmp/upstream/assets/icon0.png
-          printf '#!/usr/bin/env python3\nimport shutil\nshutil.copyfile("%s/custom/icon0.png", "assets/icon0.png")\n' "$PWD" > /tmp/upstream/tools/gen_icons.py
+          printf '#!/usr/bin/env python3\nimport shutil\nshutil.copyfile("custom_icon0.png", "assets/icon0.png")\n' > /tmp/upstream/tools/gen_icons.py
           chmod +x /tmp/upstream/tools/gen_icons.py
           cd /tmp/upstream
           export GITHUB_TOKEN="$GH_TOKEN"
