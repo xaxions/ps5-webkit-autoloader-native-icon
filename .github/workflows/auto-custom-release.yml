@@ -54,7 +54,10 @@ jobs:
           img.save(buf, format="JPEG", quality=85, optimize=True)
           uri = "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
           print("Icon data URI length:", len(uri))
-          json.dump({"icons": {"webkit-autoloader-native": uri}}, open("icons.json", "w"), indent=2)
+          try: data = json.load(open("icons.json"))
+          except Exception: data = {}
+          data.setdefault("icons", {})["webkit-autoloader-native"] = uri
+          json.dump(data, open("icons.json", "w"), indent=2)
           '
           jq --arg id "webkit-autoloader-native-icon" \
              --arg name "WebKit Autoloader (Native Icon)" \
